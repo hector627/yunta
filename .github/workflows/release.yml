@@ -1,0 +1,48 @@
+name: release
+run-name: Create release
+
+on:
+  push:
+    branches:
+      - "main"
+
+permissions:
+  pull-requests: write
+  contents: write
+
+jobs:
+  # commit -> Release PR -> merge -> (CHANGELOG + git tag + GitHub release)
+  release:
+    runs-on: ubuntu-latest
+
+    outputs:
+      release_created: ${{ steps.release.outputs.release_created }}
+
+    steps:
+      - uses: googleapis/release-please-action@v4
+        id: release
+
+  # npm publish
+  publish:
+    needs: release
+
+    if: ${{ needs.release.outputs.release_created }}
+
+    runs-on: ubuntu-latest
+
+    permissions:
+      id-token: write
+      contents: read
+
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: "24"
+
+      - name: Install latest npm version
+        run: npm install -g npm@latest
+
+      - name: Publish to npm
+        run: npm publish --provenance
