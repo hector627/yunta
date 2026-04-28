@@ -4,13 +4,16 @@
   "description": "A basic template engine for Node.js",
   "main": "index.js",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "test": "echo \"Error: no test specified\" && exit 1",
+    "prepare": "husky || true"
   },
   "keywords": ["template", "engine", "yunta", "html"],
   "author": "Hector Cordoba",
   "license": "MIT",
   "type": "module",
-  "devDependencies": {},
+  "devDependencies": {
+    "husky": "^9.1.7"
+  },
   "repository": {
     "type": "git",
     "url": "git+https://github.com/hector627/yunta.git"
