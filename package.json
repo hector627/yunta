@@ -1,0 +1,22 @@
+{
+  "name": "yunta",
+  "version": "0.1.0",
+  "description": "A basic template engine for Node.js",
+  "main": "index.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "keywords": ["template", "engine", "yunta", "html"],
+  "author": "Hector Cordoba",
+  "license": "MIT",
+  "type": "module",
+  "devDependencies": {},
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/hector627/yunta.git"
+  },
+  "bugs": {
+    "url": "https://github.com/hector627/yunta/issues"
+  },
+  "homepage": "https://github.com/hector627/yunta#readme"
+}
