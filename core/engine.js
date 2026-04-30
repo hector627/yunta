@@ -12,6 +12,37 @@ export function engine({ loader, cache, ttl, dev = false }) {
 	// Caché interna (por nombre)
 	const internalCache = cache || new MemoryCache();
 
+	// Mapear dependencias
+	const dependentsMap = new Map();
+
+	function trackDependency(parent, child) {
+		if (!dependentsMap.has(child)) {
+			dependentsMap.set(child, new Set());
+		}
+
+		dependentsMap.get(child).add(parent);
+	}
+
+	function invalidateCascade(name, visited = new Map()) {
+		// Evitar loops
+		if (visited.has(name)) {
+			return;
+		}
+
+		visited.set(name);
+
+		internalCache.delete(name);
+
+		// Buscar dependencias
+		const dependents = dependentsMap.get(name);
+
+		if (dependents) {
+			for (const dep of dependents) {
+				invalidateCascade(dep, visited);
+			}
+		}
+	}
+
 	function render(name, data = {}, stack = []) {
 		// Detectar ciclo
 		if (stack.includes(name)) {
@@ -60,6 +91,10 @@ export function engine({ loader, cache, ttl, dev = false }) {
 		const runtimeWithInclude = {
 			...runtime,
 			include(childName, ctx) {
+				const parent = stack[stack.length - 1];
+
+				trackDependency(parent, childName);
+
 				return render(childName, ctx, stack);
 			}
 		};
@@ -73,12 +108,13 @@ export function engine({ loader, cache, ttl, dev = false }) {
 
 	// Invalidación puntual
 	function invalidate(name) {
-		internalCache.delete(name);
+		invalidateCascade(name);
 	}
 
 	// Limpiar todo
 	function clearCache() {
 		internalCache.clear();
+		dependentsMap.clear();
 	}
 
 	// API
