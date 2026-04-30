@@ -15,10 +15,12 @@ export class Lexer {
 		this.parenStart = {};
 		this.tokens = [];
 		this.status = "TEXT";
+		this.hasLPAREN = false;
 		this.keywords = {
 			if: "IF",
 			else: "ELSE",
-			endif: "ENDIF"
+			endif: "ENDIF",
+			include: "INCLUDE"
 		};
 	}
 
@@ -162,6 +164,9 @@ export class Lexer {
 		}
 
 		if (char === "(") {
+			this.hasLPAREN = true;
+
+			// Guardar coords
 			this.parenStart = { line: this.line, column: this.column };
 			this.advance();
 
@@ -309,6 +314,18 @@ export class Lexer {
 		this.advance();
 
 		this.assignStartingLocations();
+
+		// Soporte para: include "..."
+		if (this.hasLPAREN) {
+			this.hasLPAREN = false;
+
+			// Saltar espacios finales
+			this.skipWhitespace();
+		}
+
+		if (this.peek() !== ")") {
+			this.status = "TEXT";
+		}
 	}
 
 	skipWhitespace() {

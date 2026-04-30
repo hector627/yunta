@@ -12,7 +12,14 @@ export function engine({ loader, cache, ttl, dev = false }) {
 	// Caché interna (por nombre)
 	const internalCache = cache || new MemoryCache();
 
-	function render(name, data = {}) {
+	function render(name, data = {}, stack = []) {
+		// Detectar ciclo
+		if (stack.includes(name)) {
+			throw new EngineError(`Circular include detected: ${name}`);
+		}
+
+		stack.push(name);
+
 		let renderFn;
 
 		// MODO DESARROLLO
@@ -50,7 +57,16 @@ export function engine({ loader, cache, ttl, dev = false }) {
 			}
 		}
 
-		const result = renderFn(data, runtime);
+		const runtimeWithInclude = {
+			...runtime,
+			include(childName, ctx) {
+				return render(childName, ctx, stack);
+			}
+		};
+
+		const result = renderFn(data, runtimeWithInclude);
+
+		stack.pop(name);
 
 		return result;
 	}

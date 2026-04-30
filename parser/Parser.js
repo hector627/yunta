@@ -44,6 +44,9 @@ export class Parser {
 		if (token.type === "IF") {
 			return this.parseIf();
 		}
+		if (token.type === "INCLUDE") {
+			return this.parseInclude();
+		}
 
 		this.error(`Unexpected token '${token.type}'`, token);
 	}
@@ -198,6 +201,38 @@ export class Parser {
 		return this.createNode(
 			"IfNorm",
 			{ condition, consequent, alternate },
+			startToken,
+			endToken
+		);
+	}
+
+	parseInclude() {
+		const startToken = this.peek();
+		let endToken;
+
+		this.expect("INCLUDE");
+
+		let token;
+
+		if (this.peek()?.type === "LPAREN") {
+			// Saltar (
+			this.advance();
+
+			token = this.advance();
+
+			// Saltar )
+			this.expect("RPAREN");
+
+			endToken = this.peek();
+		} else {
+			token = this.advance();
+
+			endToken = this.peek();
+		}
+
+		return this.createNode(
+			"Include",
+			{ name: token.value },
 			startToken,
 			endToken
 		);

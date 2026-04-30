@@ -18,7 +18,7 @@ export class Compiler {
 			let value = ""
 			let ctx = data
 
-			const { get, escape } = runtime;
+			const { get, escape, include } = runtime;
 
 			${body}
 
@@ -39,6 +39,9 @@ export class Compiler {
 		}
 		if (node.type === "IfNorm") {
 			return this.generateIfNorm(node);
+		}
+		if (node.type === "Include") {
+			return this.generateInclude(node);
 		}
 
 		this.error(
@@ -104,6 +107,10 @@ export class Compiler {
 		}else{
 			${alternate}
 		}`;
+	}
+
+	generateInclude(node) {
+		return `output += include("${node.name}", ctx)\n`;
 	}
 
 	error(message, node) {
