@@ -1,9 +1,17 @@
+import fs from "node:fs";
 import { runtime } from "./../runtime/runtime.js";
 import { compile } from "./compile.js";
 import { EngineError } from "./../errors/EngineError.js";
 import { Cache as MemoryCache } from "./../cache/Cache.js";
 
-export function engine({ loader, cache, ttl, dev = false }) {
+export function engine({
+	loader,
+	cache,
+	ttl,
+	dev = false,
+	watch = false,
+	watchDebounce = 50 // ms
+}) {
 	// Verificar que loader sea una función
 	if (!loader || typeof loader !== "function") {
 		throw new EngineError(`Loader function is required`);
@@ -11,9 +19,12 @@ export function engine({ loader, cache, ttl, dev = false }) {
 
 	// Caché interna (por nombre)
 	const internalCache = cache || new MemoryCache();
-
-	// Mapear dependencias
+	// Mapear dependencias | child -> Set([parent])
 	const dependentsMap = new Map();
+	// Mapear watchers | path -> { watcher, templateName }
+	const watchedFiles = new Map();
+	// Mapear debounces | path -> timeoutId
+	const debounceTimers = new Map();
 
 	function trackDependency(parent, child) {
 		if (!dependentsMap.has(child)) {
@@ -43,6 +54,58 @@ export function engine({ loader, cache, ttl, dev = false }) {
 		}
 	}
 
+	function registerWatch(path, templateName) {
+		if (!watch || !path) {
+			return;
+		}
+
+		// Evitar duplicados
+		if (watchedFiles.has(path)) {
+			return;
+		}
+
+		// Crear watcher
+		const watcher = fs.watch(path, eventType => {
+			// Tratar todos los eventos por igual
+
+			// debounce
+			if (debounceTimers.has(path)) {
+				clearTimeout(debounceTimers.get(path));
+			}
+
+			const timer = setTimeout(() => {
+				debounceTimers.delete(path);
+
+				// Invalidación automática
+				engine.invalidate(templateName);
+			}, watchDebounce);
+
+			debounceTimers.set(path, timer);
+		});
+
+		// Registrar el watcher
+		watchedFiles.set(path, {
+			watcher,
+			templateName
+		});
+	}
+
+	function closeWatchers() {
+		// Cerrar watchers
+		for (const { watcher } of watchedFiles.values()) {
+			watcher.close();
+		}
+
+		watchedFiles.clear();
+
+		// Limpiar debounce
+		for (const timer of debounceTimers.values()) {
+			clearTimeout(timer);
+		}
+
+		debounceTimers.clear();
+	}
+
 	function render(name, data = {}, stack = []) {
 		// Detectar ciclo
 		if (stack.includes(name)) {
@@ -63,6 +126,9 @@ export function engine({ loader, cache, ttl, dev = false }) {
 				throw new EngineError(`Template '${name}' not found`);
 			}
 
+			// Registrar watcher
+			registerWatch(path, name);
+
 			const fileName = name + ext;
 
 			// Compilar
@@ -78,6 +144,9 @@ export function engine({ loader, cache, ttl, dev = false }) {
 				if (typeof input !== "string") {
 					throw new EngineError(`Template '${name}' not found`);
 				}
+
+				//Registrar watcher
+				registerWatch(path, name);
 
 				const fileName = name + ext;
 
@@ -115,6 +184,7 @@ export function engine({ loader, cache, ttl, dev = false }) {
 	function clearCache() {
 		internalCache.clear();
 		dependentsMap.clear();
+		closeWatchers();
 	}
 
 	// API
