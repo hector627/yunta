@@ -2,6 +2,7 @@ import fs from "node:fs";
 import { runtime } from "./../runtime/runtime.js";
 import { compile } from "./compile.js";
 import { EngineError } from "./../errors/EngineError.js";
+import { validateOptions } from "./validateOptions.js";
 import { Cache as MemoryCache } from "./../cache/Cache.js";
 
 export function engine({
@@ -10,12 +11,11 @@ export function engine({
 	ttl,
 	dev = false,
 	watch = false,
-	watchDebounce = 50 // ms
+	watchDebounce = 50, // ms
+	...opts
 }) {
-	// Verificar que loader sea una función
-	if (!loader || typeof loader !== "function") {
-		throw new EngineError(`Loader function is required`);
-	}
+	// Validar opciones en archivo aparte (para dar orden)
+	validateOptions({ loader, cache, ttl, dev, watch, watchDebounce, opts });
 
 	// Caché interna (por nombre)
 	const internalCache = cache || new MemoryCache();
